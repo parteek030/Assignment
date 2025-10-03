@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Upload & Query</title>
+<style>
+    /* General body styling */
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f9f9f9;
+        color: #333;
+    }
+
+    h2 {
+        color: #444;
+        border-bottom: 2px solid #ddd;
+        padding-bottom: 5px;
+    }
+
+    input[type="file"], input[type="text"], button {
+        padding: 8px;
+        margin: 5px 0;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        font-size: 14px;
+    }
+
+    input[type="text"] {
+        width: 60%;
+    }
+
+    button {
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        cursor: pointer;
+        transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+        background-color: #45a049;
+    }
+
+    button:disabled {
+        background-color: #aaa;
+        cursor: not-allowed;
+    }
+
+    .container {
+        background-color: white;
+        padding: 15px 20px;
+        margin-bottom: 20px;
+        border-radius: 6px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .source-item {
+        margin-bottom: 8px;
+        padding: 5px;
+        background-color: #f2f2f2;
+        border-radius: 4px;
+    }
+
+    .success {
+        color: green;
+        font-weight: bold;
+    }
+
+    .error {
+        color: red;
+        font-weight: bold;
+    }
+
+    ul {
+        padding-left: 20px;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Step 1: Upload PDFs</h2>
+    <input type="file" id="pdfInput" accept="application/pdf" multiple />
+    <button onclick="uploadPDFs()">Upload</button>
+    <div id="uploadResult"></div>
+</div>
+
+<div class="container">
+    <h2>Step 2: Enter your query</h2>
+    <input type="text" id="userQuery" placeholder="Type your question" disabled />
+    <button id="queryBtn" onclick="sendQuery()" disabled>Submit Query</button>
+    <div id="queryResult"></div>
+</div>
+
+<script>
+async function uploadPDFs() {
+    const files = document.getElementById("pdfInput").files;
+    if (!files.length) {
+        alert("Select at least one PDF!");
+        return;
+    }
+
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+        formData.append("files", files[i]);
+    }
+
+    try {
+        const response = await fetch("/upload-multiple", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        document.getElementById("uploadResult").innerHTML =
+            `<p class="success">${data.message}</p>`;
+            // +
+            // `<p>Uploaded files: ${data.files.map(f => f.filename).join(", ")}</p>`;
+
+        // Enable query input
+        document.getElementById("userQuery").disabled = false;
+        document.getElementById("queryBtn").disabled = false;
+
+    } catch (err) {
+        document.getElementById("uploadResult").innerHTML =
+            `<p class="error">Error: ${err}</p>`;
+    }
+}
+
+async function sendQuery() {
+    const query = document.getElementById("userQuery").value;
+    if (!query) {
+        alert("Enter a query!");
+        return;
+    }
+
+    try {
+        const response = await fetch("/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: query })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+            document.getElementById("queryResult").innerHTML =
+                `<p class="error">${data.error}</p>`;
+            return;
+        }
+
+        // Build sources HTML
+        let sourcesHtml = "<ul>";
+        data.Sources.forEach(s => {
+            sourcesHtml += `<li class="source-item">
+                <strong>File:</strong> ${s.source || "N/A"} |
+                <strong>Page:</strong> ${s.page_label || "N/A"} |
+                <strong>Score:</strong> ${s.score?.toFixed(2) || "N/A"}
+            </li>`;
+        });
+        sourcesHtml += "</ul>";
+
+        document.getElementById("queryResult").innerHTML =
+            `<p><strong>Answer:</strong> ${data.Answer}</p>` +
+            `<p><strong>Sources:</strong></p>${sourcesHtml}` +
+            `<p><strong>Confidence:</strong> ${data.Confidence.toFixed(2)}</p>`;
+
+    } catch (err) {
+        document.getElementById("queryResult").innerHTML =
+            `<p class="error">Error: ${err}</p>`;
+    }
+}
+</script>
+
+</body>
+</html>
