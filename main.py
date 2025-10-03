@@ -73,7 +73,7 @@ def query_rag(query: Query):
 
     rag_retriever = query_processing.RAGRetriever(vectorstore, embedding_manager)
 
-    groq_api_key = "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"
+    groq_api_key = "gsk_ywnk1GSXykr969tdgImJWGdyb3FYkIZGO4cZwUZuJ5rRajPK7"
     llm = ChatGroq(
         groq_api_key=groq_api_key,
         model_name="gemma2-9b-it",
@@ -96,3 +96,4 @@ def query_rag(query: Query):
         "Confidence": result['confidence'],
         # "Context Preview": result['context'][:300]
     }
+
